@@ -13,7 +13,7 @@ grep -E "^\s*pub fn" /tmp/socket2-rust/src/socket.rs | \
 
 # Extract Kotlin public methods
 echo "📋 Kotlin socket2 public methods:"
-grep -E "^\s*public fun" src/commonMain/kotlin/io/github/kotlinmania/socket2/Socket.kt | \
+grep -E "^\s*public fun" src/common/commonMain/kotlin/io/github/kotlinmania/socket2/Socket.kt | \
   sed 's/^\s*public fun //' | \
   sed 's/(.*$//' | \
   sed 's/://g' | \

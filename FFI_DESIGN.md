@@ -15,15 +15,15 @@ AGENTS.md forbids stubs, invented fallbacks, and dummy exception catches.
 
 Follow the pattern proven in `libc-kotlin`, `socket2-kotlin`, and `sha1-kotlin`:
 
-1. **C/C++ wrapper source** (`src/nativeInterop/cinterop/*.c` or `.cpp`)
+1. **C/C++ wrapper source** (`src/native/interop/cinterop/*.c` or `.cpp`)
    — real C code that calls the real C library functions or implements
    the exact socket syscalls. This code is identical to what the C headers
    define and what the Rust code translates.
 
-2. **C header** (`src/nativeInterop/cinterop/*.h`) — declares the
+2. **C header** (`src/native/interop/cinterop/*.h`) — declares the
    wrapper functions as `extern "C"` so cinterop can see them.
 
-3. **cinterop `.def` file** (`src/nativeInterop/cinterop/socket2.def`) —
+3. **cinterop `.def` file** (`src/native/interop/cinterop/socket2.def`) —
    points cinterop at the wrapper header. cinterop generates Kotlin
    bindings for the C functions.
 
@@ -34,8 +34,8 @@ Follow the pattern proven in `libc-kotlin`, `socket2-kotlin`, and `sha1-kotlin`:
    targets.withType<KotlinNativeTarget>().configureEach {
        compilations.getByName("main") {
            cinterops.create("socket2") {
-               defFile = project.file("src/nativeInterop/cinterop/socket2.def")
-               includeDirs(project.file("src/nativeInterop/cinterop"))
+               defFile = project.file("src/native/interop/cinterop/socket2.def")
+               includeDirs(project.file("src/native/interop/cinterop"))
            }
        }
    }
