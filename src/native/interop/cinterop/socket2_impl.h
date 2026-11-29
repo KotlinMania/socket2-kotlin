@@ -1007,11 +1007,7 @@ static inline const char* s2_impl_get_temp_dir(void) {
     }
     return ".";
 #elif defined(__ANDROID__)
-    const char* env = getenv("TMPDIR");
-    if (env != NULL && env[0] != '\0' && strlen(env) < 75) {
-        return env;
-    }
-    return "/data/local/tmp";
+    return "@abstract";
 #else
     const char* env = getenv("TMPDIR");
     if (env != NULL && env[0] != '\0' && strlen(env) < 75) {

@@ -936,11 +936,13 @@ internal actual class SysSocket internal constructor(
 
         actual fun tempSocketPath(fileName: String): String {
             val dir = s2GetTempDir()?.toKString()?.trimEnd('/', '\\') ?: "/tmp"
-            return "$dir/$fileName"
+            return if (dir == "@abstract") "\u0000$fileName" else "$dir/$fileName"
         }
 
         actual fun unlinkPath(path: String) {
-            s2Unlink(path)
+            if (path.isNotEmpty() && path[0] != '\u0000') {
+                s2Unlink(path)
+            }
         }
     }
 }
