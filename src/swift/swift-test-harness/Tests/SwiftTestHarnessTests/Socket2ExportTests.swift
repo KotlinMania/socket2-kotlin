@@ -1,4 +1,5 @@
 import Foundation
+import KotlinStdlib
 import Testing
 import Socket2
 
@@ -101,19 +102,19 @@ struct Socket2ExportTests {
         client.connectAddress(address: boundAddr)
         let serverPeer = listener.acceptSocket()
 
-        let payload = KotlinByteArray(size: 4)
-        payload.set(index: 0, value: 0x70)
-        payload.set(index: 1, value: 0x69)
-        payload.set(index: 2, value: 0x6E)
-        payload.set(index: 3, value: 0x67)
+        let payload = ExportedKotlinPackages.kotlin.ByteArray(size: 4)
+        payload._set(index: 0, value: 0x70)
+        payload._set(index: 1, value: 0x69)
+        payload._set(index: 2, value: 0x6E)
+        payload._set(index: 3, value: 0x67)
         let sent = client.sendBytes(buffer: payload, flags: 0)
         #expect(sent == 4)
 
-        let recvBuf = KotlinByteArray(size: 4)
+        let recvBuf = ExportedKotlinPackages.kotlin.ByteArray(size: 4)
         let recvd = serverPeer.recvBytes(buffer: recvBuf, flags: 0)
         #expect(recvd == 4)
-        #expect(recvBuf.get(index: 0) == 0x70)
-        #expect(recvBuf.get(index: 3) == 0x67)
+        #expect(recvBuf._get(index: 0) == 0x70)
+        #expect(recvBuf._get(index: 3) == 0x67)
 
         let sockRef = SockRef.Companion.shared.from(socket: serverPeer)
         #expect(sockRef.deref().asRaw() == serverPeer.asRaw())
