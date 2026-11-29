@@ -1006,7 +1006,7 @@ static inline const char* s2_impl_get_temp_dir(void) {
         return win_tmp;
     }
     return ".";
-#elif defined(__ANDROID__)
+#elif defined(__ANDROID__) || defined(__linux__)
     return "@abstract";
 #else
     const char* env = getenv("TMPDIR");

@@ -643,12 +643,18 @@ internal actual class SysSocket internal constructor(
         }
 
         actual fun tempSocketPath(fileName: String): String {
+            val os = System.getProperty("os.name", "").lowercase()
+            if (os.contains("linux") && !os.contains("android")) {
+                return "\u0000$fileName"
+            }
             val dir = System.getProperty("java.io.tmpdir")?.trimEnd('/', '\\') ?: "."
             return "$dir/$fileName"
         }
 
         actual fun unlinkPath(path: String) {
-            Socket2Jni.unlink(path)
+            if (path.isNotEmpty() && path[0] != '\u0000') {
+                Socket2Jni.unlink(path)
+            }
         }
     }
 }

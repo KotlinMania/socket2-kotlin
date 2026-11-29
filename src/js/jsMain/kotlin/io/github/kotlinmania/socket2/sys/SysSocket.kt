@@ -731,13 +731,13 @@ internal actual class SysSocket internal constructor(
         actual fun tempSocketPath(fileName: String): String =
             (
                 js(
-                    "(function(n){ try { var rq = (new Function('return typeof require === \"function\" ? require : null'))(); if (!rq) return n; var d = rq('os').tmpdir(); return d.replace(/[\\\\/]+$/, '') + '/' + n; } catch (e) { return n; } })(fileName)",
+                    "(function(n){ try { var rq = (new Function('return typeof require === \"function\" ? require : null'))(); if (!rq) return n; if (typeof process !== 'undefined' && process && process.platform === 'linux') return '\\x00' + n; var d = rq('os').tmpdir(); return d.replace(/[\\\\/]+$/, '') + '/' + n; } catch (e) { return n; } })(fileName)",
                 ) as String
             )
 
         actual fun unlinkPath(path: String) {
             js(
-                "(function(p){ try { var rq = (new Function('return typeof require === \"function\" ? require : null'))(); if (rq) rq('fs').unlinkSync(p); } catch (e) {} })(path)",
+                "(function(p){ try { if (!p || p.charCodeAt(0) === 0) return; var rq = (new Function('return typeof require === \"function\" ? require : null'))(); if (rq) rq('fs').unlinkSync(p); } catch (e) {} })(path)",
             )
         }
     }
