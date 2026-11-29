@@ -255,5 +255,8 @@ internal object Socket2Jni {
     external fun strerror(errnum: Int): String
 
     @JvmStatic
+    external fun unlink(path: String): Int
+
+    @JvmStatic
     external fun optConst(id: Int): Int
 }

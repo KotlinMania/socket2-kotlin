@@ -726,5 +726,19 @@ internal actual class SysSocket internal constructor(
                     )
                 Pair(SysSocket((arr[0] as Number).toInt()), SysSocket((arr[1] as Number).toInt()))
             }
+
+        // Hide Node 'os' / 'fs' modules behind Function constructor per AGENTS.md §10 so webpack browser builds remain clean.
+        actual fun tempSocketPath(fileName: String): String =
+            (
+                js(
+                    "(function(n){ try { var rq = (new Function('return typeof require === \"function\" ? require : null'))(); if (!rq) return n; var d = rq('os').tmpdir(); return d.replace(/[\\\\/]+$/, '') + '/' + n; } catch (e) { return n; } })(fileName)",
+                ) as String
+            )
+
+        actual fun unlinkPath(path: String) {
+            js(
+                "(function(p){ try { var rq = (new Function('return typeof require === \"function\" ? require : null'))(); if (rq) rq('fs').unlinkSync(p); } catch (e) {} })(path)",
+            )
+        }
     }
 }

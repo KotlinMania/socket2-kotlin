@@ -34,6 +34,7 @@ import io.github.kotlinmania.socket2.cinterop.s2GetProtocol
 import io.github.kotlinmania.socket2.cinterop.s2GetTcpKeepaliveIntervalSecs
 import io.github.kotlinmania.socket2.cinterop.s2GetTcpKeepaliveRetries
 import io.github.kotlinmania.socket2.cinterop.s2GetTcpKeepaliveTimeSecs
+import io.github.kotlinmania.socket2.cinterop.s2GetTempDir
 import io.github.kotlinmania.socket2.cinterop.s2GetTimeout
 import io.github.kotlinmania.socket2.cinterop.s2Getpeername
 import io.github.kotlinmania.socket2.cinterop.s2Getsockname
@@ -89,6 +90,7 @@ import io.github.kotlinmania.socket2.cinterop.s2Shutdown
 import io.github.kotlinmania.socket2.cinterop.s2Socket
 import io.github.kotlinmania.socket2.cinterop.s2Socketpair
 import io.github.kotlinmania.socket2.cinterop.s2TryClone
+import io.github.kotlinmania.socket2.cinterop.s2Unlink
 import io.github.kotlinmania.socket2.fromLinger
 import io.github.kotlinmania.socket2.intoLinger
 import kotlinx.cinterop.CPointer
@@ -931,5 +933,14 @@ internal actual class SysSocket internal constructor(
                     Result.failure(RuntimeException("socketpair failed (errno=$err): $detail"))
                 }
             }
+
+        actual fun tempSocketPath(fileName: String): String {
+            val dir = s2GetTempDir()?.toKString()?.trimEnd('/', '\\') ?: "/tmp"
+            return "$dir/$fileName"
+        }
+
+        actual fun unlinkPath(path: String) {
+            s2Unlink(path)
+        }
     }
 }

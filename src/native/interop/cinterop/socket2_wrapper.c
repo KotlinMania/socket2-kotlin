@@ -64,6 +64,8 @@ int64_t s2Recvmsg(int sockfd, void* buf, uint64_t len, Socket2AddrStorage* addr_
 int s2GetErrno(void) { return s2_impl_get_errno(); }
 const char* s2GetErrorString(int errnum) { return s2_impl_get_error_string(errnum); }
 int s2SocketExists(const char* socket_path) { return s2_impl_socket_exists(socket_path); }
+const char* s2GetTempDir(void) { return s2_impl_get_temp_dir(); }
+int s2Unlink(const char* socket_path) { return s2_impl_unlink(socket_path); }
 
 int s2OptSolSocket(void) { return s2_impl_opt_sol_socket(); }
 int s2OptSoReuseaddr(void) { return s2_impl_opt_so_reuseaddr(); }
@@ -93,3 +95,7 @@ int s2OptIpv6Hdrincl(void) { return s2_impl_opt_ipv6_hdrincl(); }
 int s2OptShutRd(void) { return s2_impl_opt_shut_rd(); }
 int s2OptShutWr(void) { return s2_impl_opt_shut_wr(); }
 int s2OptShutRdwr(void) { return s2_impl_opt_shut_rdwr(); }
+uint32_t s2OptWsaFlagOverlapped(void) { return s2_impl_opt_wsa_flag_overlapped(); }
+uint32_t s2OptWsaFlagNoHandleInherit(void) { return s2_impl_opt_wsa_flag_no_handle_inherit(); }
+uint32_t s2OptWsaFlagRegisteredIo(void) { return s2_impl_opt_wsa_flag_registered_io(); }
+uint32_t s2OptSioKeepaliveVals(void) { return s2_impl_opt_sio_keepalive_vals(); }

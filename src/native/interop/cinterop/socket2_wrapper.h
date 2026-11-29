@@ -101,6 +101,8 @@ int64_t s2Recvmsg(
 int s2GetErrno(void);
 const char* s2GetErrorString(int errnum);
 int s2SocketExists(const char* socketPath);
+const char* s2GetTempDir(void);
+int s2Unlink(const char* socketPath);
 
 int s2OptSolSocket(void);
 int s2OptSoReuseaddr(void);
@@ -130,6 +132,10 @@ int s2OptIpv6Hdrincl(void);
 int s2OptShutRd(void);
 int s2OptShutWr(void);
 int s2OptShutRdwr(void);
+uint32_t s2OptWsaFlagOverlapped(void);
+uint32_t s2OptWsaFlagNoHandleInherit(void);
+uint32_t s2OptWsaFlagRegisteredIo(void);
+uint32_t s2OptSioKeepaliveVals(void);
 
 #ifdef __cplusplus
 }

@@ -292,5 +292,11 @@ internal actual class SysSocket internal constructor(
                     "Socketpair ($domain, $type, $protocol, $setCommonFlags) not supported on WASI",
                 ),
             )
+
+        actual fun tempSocketPath(fileName: String): String = fileName
+
+        actual fun unlinkPath(path: String) {
+            path.length
+        }
     }
 }

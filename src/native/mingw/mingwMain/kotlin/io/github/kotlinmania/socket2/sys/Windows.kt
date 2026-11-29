@@ -23,12 +23,12 @@ import io.github.kotlinmania.socket2.cinterop.s2AddrStorageSetPadding
 import io.github.kotlinmania.socket2.cinterop.s2Bind
 import io.github.kotlinmania.socket2.cinterop.s2Close
 import io.github.kotlinmania.socket2.cinterop.s2Connect
-import io.github.kotlinmania.socket2.cinterop.s2GetCloexec
 import io.github.kotlinmania.socket2.cinterop.s2GetDomain
 import io.github.kotlinmania.socket2.cinterop.s2GetErrno
 import io.github.kotlinmania.socket2.cinterop.s2GetErrorString
 import io.github.kotlinmania.socket2.cinterop.s2GetLinger
 import io.github.kotlinmania.socket2.cinterop.s2GetProtocol
+import io.github.kotlinmania.socket2.cinterop.s2GetTempDir
 import io.github.kotlinmania.socket2.cinterop.s2GetTimeout
 import io.github.kotlinmania.socket2.cinterop.s2Getpeername
 import io.github.kotlinmania.socket2.cinterop.s2Getsockname
@@ -38,9 +38,37 @@ import io.github.kotlinmania.socket2.cinterop.s2JoinMulticastV6
 import io.github.kotlinmania.socket2.cinterop.s2LeaveMulticastV4
 import io.github.kotlinmania.socket2.cinterop.s2LeaveMulticastV6
 import io.github.kotlinmania.socket2.cinterop.s2Listen
+import io.github.kotlinmania.socket2.cinterop.s2OptIpHdrincl
+import io.github.kotlinmania.socket2.cinterop.s2OptIpMulticastLoop
+import io.github.kotlinmania.socket2.cinterop.s2OptIpMulticastTtl
+import io.github.kotlinmania.socket2.cinterop.s2OptIpTos
+import io.github.kotlinmania.socket2.cinterop.s2OptIpTtl
 import io.github.kotlinmania.socket2.cinterop.s2OptIpprotoIp
 import io.github.kotlinmania.socket2.cinterop.s2OptIpprotoIpv6
+import io.github.kotlinmania.socket2.cinterop.s2OptIpprotoTcp
+import io.github.kotlinmania.socket2.cinterop.s2OptIpv6Hdrincl
+import io.github.kotlinmania.socket2.cinterop.s2OptIpv6MulticastHops
+import io.github.kotlinmania.socket2.cinterop.s2OptIpv6MulticastLoop
+import io.github.kotlinmania.socket2.cinterop.s2OptIpv6UnicastHops
+import io.github.kotlinmania.socket2.cinterop.s2OptIpv6V6only
+import io.github.kotlinmania.socket2.cinterop.s2OptShutRd
+import io.github.kotlinmania.socket2.cinterop.s2OptShutRdwr
+import io.github.kotlinmania.socket2.cinterop.s2OptShutWr
+import io.github.kotlinmania.socket2.cinterop.s2OptSioKeepaliveVals
 import io.github.kotlinmania.socket2.cinterop.s2OptSoAcceptconn
+import io.github.kotlinmania.socket2.cinterop.s2OptSoBroadcast
+import io.github.kotlinmania.socket2.cinterop.s2OptSoError
+import io.github.kotlinmania.socket2.cinterop.s2OptSoKeepalive
+import io.github.kotlinmania.socket2.cinterop.s2OptSoOobinline
+import io.github.kotlinmania.socket2.cinterop.s2OptSoRcvbuf
+import io.github.kotlinmania.socket2.cinterop.s2OptSoReuseaddr
+import io.github.kotlinmania.socket2.cinterop.s2OptSoSndbuf
+import io.github.kotlinmania.socket2.cinterop.s2OptSoType
+import io.github.kotlinmania.socket2.cinterop.s2OptSolSocket
+import io.github.kotlinmania.socket2.cinterop.s2OptTcpNodelay
+import io.github.kotlinmania.socket2.cinterop.s2OptWsaFlagNoHandleInherit
+import io.github.kotlinmania.socket2.cinterop.s2OptWsaFlagOverlapped
+import io.github.kotlinmania.socket2.cinterop.s2OptWsaFlagRegisteredIo
 import io.github.kotlinmania.socket2.cinterop.s2PollConnect
 import io.github.kotlinmania.socket2.cinterop.s2Recv
 import io.github.kotlinmania.socket2.cinterop.s2Recvfrom
@@ -48,7 +76,6 @@ import io.github.kotlinmania.socket2.cinterop.s2Recvmsg
 import io.github.kotlinmania.socket2.cinterop.s2Send
 import io.github.kotlinmania.socket2.cinterop.s2Sendmsg
 import io.github.kotlinmania.socket2.cinterop.s2Sendto
-import io.github.kotlinmania.socket2.cinterop.s2SetCloexec
 import io.github.kotlinmania.socket2.cinterop.s2SetLinger
 import io.github.kotlinmania.socket2.cinterop.s2SetNonblocking
 import io.github.kotlinmania.socket2.cinterop.s2SetTcpKeepaliveParams
@@ -57,37 +84,14 @@ import io.github.kotlinmania.socket2.cinterop.s2Setsockopt
 import io.github.kotlinmania.socket2.cinterop.s2Shutdown
 import io.github.kotlinmania.socket2.cinterop.s2Socket
 import io.github.kotlinmania.socket2.cinterop.s2TryClone
+import io.github.kotlinmania.socket2.cinterop.s2Unlink
 import io.github.kotlinmania.socket2.fromLinger
 import io.github.kotlinmania.socket2.intoLinger
+import io.github.kotlinmania.windowssys.windows.win32.foundation.GetHandleInformation
+import io.github.kotlinmania.windowssys.windows.win32.foundation.GetLastError
+import io.github.kotlinmania.windowssys.windows.win32.foundation.HANDLE
 import io.github.kotlinmania.windowssys.windows.win32.foundation.HANDLE_FLAG_INHERIT
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IPPROTO_TCP
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IPV6_HDRINCL
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IPV6_MULTICAST_HOPS
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IPV6_MULTICAST_LOOP
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IPV6_UNICAST_HOPS
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IPV6_V6ONLY
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IP_HDRINCL
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IP_MULTICAST_LOOP
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IP_MULTICAST_TTL
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IP_TOS
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.IP_TTL
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SD_BOTH
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SD_RECEIVE
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SD_SEND
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SIO_KEEPALIVE_VALS
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SOL_SOCKET
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_BROADCAST
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_ERROR
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_KEEPALIVE
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_OOBINLINE
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_RCVBUF
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_REUSEADDR
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_SNDBUF
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.SO_TYPE
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.TCP_NODELAY
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.WSA_FLAG_NO_HANDLE_INHERIT
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.WSA_FLAG_OVERLAPPED
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.WSA_FLAG_REGISTERED_IO
+import io.github.kotlinmania.windowssys.windows.win32.foundation.SetHandleInformation
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.LongVar
@@ -102,7 +106,6 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
-import io.github.kotlinmania.windowssys.windows.win32.networking.winsock.TcpKeepalive as WinSockTcpKeepalive
 
 private const val NO_INHERIT_BIT: Int = 1 shl 31
 private const val REGISTERED_IO_BIT: Int = 1 shl 30
@@ -126,12 +129,12 @@ internal fun windowsCreationFlags(
     type: SocketType,
     setCommonFlags: Boolean,
 ): UInt {
-    var flags = WSA_FLAG_OVERLAPPED
+    var flags = s2OptWsaFlagOverlapped()
     if (setCommonFlags || (type.value and NO_INHERIT_BIT) != 0) {
-        flags = flags or WSA_FLAG_NO_HANDLE_INHERIT
+        flags = flags or s2OptWsaFlagNoHandleInherit()
     }
     if ((type.value and REGISTERED_IO_BIT) != 0) {
-        flags = flags or WSA_FLAG_REGISTERED_IO
+        flags = flags or s2OptWsaFlagRegisteredIo()
     }
     return flags
 }
@@ -349,10 +352,10 @@ internal actual class SysSocket internal constructor(
     }
 
     actual fun type(): Result<SocketType> =
-        getsockoptInt(SOL_SOCKET, SO_TYPE, "SO_TYPE").map { SocketType(it) }
+        getsockoptInt(s2OptSolSocket(), s2OptSoType(), "SO_TYPE").map { SocketType(it) }
 
     actual fun isListener(): Result<Boolean> =
-        getsockoptInt(SOL_SOCKET, s2OptSoAcceptconn(), "SO_ACCEPTCONN").map { it != 0 }
+        getsockoptInt(s2OptSolSocket(), s2OptSoAcceptconn(), "SO_ACCEPTCONN").map { it != 0 }
 
     actual fun tryClone(): Result<SysSocket> {
         val cloned = s2TryClone(raw)
@@ -375,13 +378,25 @@ internal actual class SysSocket internal constructor(
     }
 
     actual fun setCloexec(cloexec: Boolean): Result<Unit> {
-        val rc = s2SetCloexec(raw, if (cloexec) 1 else 0)
-        return if (rc == 0) Result.success(Unit) else Result.failure(lastOsError("setNoInherit"))
+        val handle: HANDLE = raw.toLong()
+        val flags = if (cloexec) 0u else HANDLE_FLAG_INHERIT
+        val ok = SetHandleInformation(handle, HANDLE_FLAG_INHERIT, flags)
+        return if (ok != 0) {
+            Result.success(Unit)
+        } else {
+            Result.failure(RuntimeException("SetHandleInformation failed (win32=${GetLastError()})"))
+        }
     }
 
     actual fun cloexec(): Result<Boolean> {
-        val rc = s2GetCloexec(raw)
-        return if (rc >= 0) Result.success(rc != 0) else Result.failure(lastOsError("noInherit"))
+        val handle: HANDLE = raw.toLong()
+        val outFlags = UIntArray(1)
+        val ok = GetHandleInformation(handle, outFlags)
+        return if (ok != 0) {
+            Result.success((outFlags[0] and HANDLE_FLAG_INHERIT) == 0u)
+        } else {
+            Result.failure(RuntimeException("GetHandleInformation failed (win32=${GetLastError()})"))
+        }
     }
 
     actual fun setNosigpipe(nosigpipe: Boolean): Result<Unit> {
@@ -397,9 +412,9 @@ internal actual class SysSocket internal constructor(
     actual fun shutdown(how: Shutdown): Result<Unit> {
         val sysHow =
             when (how) {
-                Shutdown.Read -> SD_RECEIVE
-                Shutdown.Write -> SD_SEND
-                Shutdown.Both -> SD_BOTH
+                Shutdown.Read -> s2OptShutRd()
+                Shutdown.Write -> s2OptShutWr()
+                Shutdown.Both -> s2OptShutRdwr()
             }
         val rc = s2Shutdown(raw, sysHow)
         return if (rc == 0) Result.success(Unit) else Result.failure(lastOsError("shutdown"))
@@ -605,13 +620,13 @@ internal actual class SysSocket internal constructor(
     }
 
     actual fun takeError(): Result<Int?> =
-        getsockoptInt(SOL_SOCKET, SO_ERROR, "SO_ERROR").map { if (it == 0) null else it }
+        getsockoptInt(s2OptSolSocket(), s2OptSoError(), "SO_ERROR").map { if (it == 0) null else it }
 
     actual fun reuseAddress(): Result<Boolean> =
-        getsockoptInt(SOL_SOCKET, SO_REUSEADDR, "SO_REUSEADDR").map { it != 0 }
+        getsockoptInt(s2OptSolSocket(), s2OptSoReuseaddr(), "SO_REUSEADDR").map { it != 0 }
 
     actual fun setReuseAddress(reuse: Boolean): Result<Unit> =
-        setsockoptInt(SOL_SOCKET, SO_REUSEADDR, if (reuse) 1 else 0, "SO_REUSEADDR")
+        setsockoptInt(s2OptSolSocket(), s2OptSoReuseaddr(), if (reuse) 1 else 0, "SO_REUSEADDR")
 
     actual fun reusePort(): Result<Boolean> =
         Result.failure(UnsupportedOperationException("SO_REUSEPORT is not supported on Windows"))
@@ -620,16 +635,16 @@ internal actual class SysSocket internal constructor(
         Result.failure(UnsupportedOperationException("SO_REUSEPORT($reuse) is not supported on Windows"))
 
     actual fun broadcast(): Result<Boolean> =
-        getsockoptInt(SOL_SOCKET, SO_BROADCAST, "SO_BROADCAST").map { it != 0 }
+        getsockoptInt(s2OptSolSocket(), s2OptSoBroadcast(), "SO_BROADCAST").map { it != 0 }
 
     actual fun setBroadcast(broadcast: Boolean): Result<Unit> =
-        setsockoptInt(SOL_SOCKET, SO_BROADCAST, if (broadcast) 1 else 0, "SO_BROADCAST")
+        setsockoptInt(s2OptSolSocket(), s2OptSoBroadcast(), if (broadcast) 1 else 0, "SO_BROADCAST")
 
     actual fun keepalive(): Result<Boolean> =
-        getsockoptInt(SOL_SOCKET, SO_KEEPALIVE, "SO_KEEPALIVE").map { it != 0 }
+        getsockoptInt(s2OptSolSocket(), s2OptSoKeepalive(), "SO_KEEPALIVE").map { it != 0 }
 
     actual fun setKeepalive(keepalive: Boolean): Result<Unit> =
-        setsockoptInt(SOL_SOCKET, SO_KEEPALIVE, if (keepalive) 1 else 0, "SO_KEEPALIVE")
+        setsockoptInt(s2OptSolSocket(), s2OptSoKeepalive(), if (keepalive) 1 else 0, "SO_KEEPALIVE")
 
     actual fun linger(): Result<Duration?> =
         memScoped {
@@ -646,22 +661,22 @@ internal actual class SysSocket internal constructor(
     }
 
     actual fun outOfBandInline(): Result<Boolean> =
-        getsockoptInt(SOL_SOCKET, SO_OOBINLINE, "SO_OOBINLINE").map { it != 0 }
+        getsockoptInt(s2OptSolSocket(), s2OptSoOobinline(), "SO_OOBINLINE").map { it != 0 }
 
     actual fun setOutOfBandInline(oobInline: Boolean): Result<Unit> =
-        setsockoptInt(SOL_SOCKET, SO_OOBINLINE, if (oobInline) 1 else 0, "SO_OOBINLINE")
+        setsockoptInt(s2OptSolSocket(), s2OptSoOobinline(), if (oobInline) 1 else 0, "SO_OOBINLINE")
 
     actual fun sendBufferSize(): Result<Int> =
-        getsockoptInt(SOL_SOCKET, SO_SNDBUF, "SO_SNDBUF")
+        getsockoptInt(s2OptSolSocket(), s2OptSoSndbuf(), "SO_SNDBUF")
 
     actual fun setSendBufferSize(size: Int): Result<Unit> =
-        setsockoptInt(SOL_SOCKET, SO_SNDBUF, size, "SO_SNDBUF")
+        setsockoptInt(s2OptSolSocket(), s2OptSoSndbuf(), size, "SO_SNDBUF")
 
     actual fun recvBufferSize(): Result<Int> =
-        getsockoptInt(SOL_SOCKET, SO_RCVBUF, "SO_RCVBUF")
+        getsockoptInt(s2OptSolSocket(), s2OptSoRcvbuf(), "SO_RCVBUF")
 
     actual fun setRecvBufferSize(size: Int): Result<Unit> =
-        setsockoptInt(SOL_SOCKET, SO_RCVBUF, size, "SO_RCVBUF")
+        setsockoptInt(s2OptSolSocket(), s2OptSoRcvbuf(), size, "SO_RCVBUF")
 
     actual fun readTimeout(): Result<Duration?> =
         memScoped {
@@ -704,40 +719,40 @@ internal actual class SysSocket internal constructor(
     }
 
     actual fun nodelay(): Result<Boolean> =
-        getsockoptInt(IPPROTO_TCP, TCP_NODELAY, "TCP_NODELAY").map { it != 0 }
+        getsockoptInt(s2OptIpprotoTcp(), s2OptTcpNodelay(), "TCP_NODELAY").map { it != 0 }
 
     actual fun setNodelay(nodelay: Boolean): Result<Unit> =
-        setsockoptInt(IPPROTO_TCP, TCP_NODELAY, if (nodelay) 1 else 0, "TCP_NODELAY")
+        setsockoptInt(s2OptIpprotoTcp(), s2OptTcpNodelay(), if (nodelay) 1 else 0, "TCP_NODELAY")
 
     actual fun ttl(): Result<UInt> =
-        getsockoptInt(s2OptIpprotoIp(), IP_TTL, "IP_TTL").map { it.toUInt() }
+        getsockoptInt(s2OptIpprotoIp(), s2OptIpTtl(), "IP_TTL").map { it.toUInt() }
 
     actual fun setTtl(ttl: UInt): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIp(), IP_TTL, ttl.toInt(), "IP_TTL")
+        setsockoptInt(s2OptIpprotoIp(), s2OptIpTtl(), ttl.toInt(), "IP_TTL")
 
     actual fun tosV4(): Result<UInt> =
-        getsockoptInt(s2OptIpprotoIp(), IP_TOS, "IP_TOS").map { it.toUInt() }
+        getsockoptInt(s2OptIpprotoIp(), s2OptIpTos(), "IP_TOS").map { it.toUInt() }
 
     actual fun setTosV4(tos: UInt): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIp(), IP_TOS, tos.toInt(), "IP_TOS")
+        setsockoptInt(s2OptIpprotoIp(), s2OptIpTos(), tos.toInt(), "IP_TOS")
 
     actual fun headerIncludedV4(): Result<Boolean> =
-        getsockoptInt(s2OptIpprotoIp(), IP_HDRINCL, "IP_HDRINCL").map { it != 0 }
+        getsockoptInt(s2OptIpprotoIp(), s2OptIpHdrincl(), "IP_HDRINCL").map { it != 0 }
 
     actual fun setHeaderIncludedV4(included: Boolean): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIp(), IP_HDRINCL, if (included) 1 else 0, "IP_HDRINCL")
+        setsockoptInt(s2OptIpprotoIp(), s2OptIpHdrincl(), if (included) 1 else 0, "IP_HDRINCL")
 
     actual fun multicastLoopV4(): Result<Boolean> =
-        getsockoptInt(s2OptIpprotoIp(), IP_MULTICAST_LOOP, "IP_MULTICAST_LOOP").map { it != 0 }
+        getsockoptInt(s2OptIpprotoIp(), s2OptIpMulticastLoop(), "IP_MULTICAST_LOOP").map { it != 0 }
 
     actual fun setMulticastLoopV4(loopV4: Boolean): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIp(), IP_MULTICAST_LOOP, if (loopV4) 1 else 0, "IP_MULTICAST_LOOP")
+        setsockoptInt(s2OptIpprotoIp(), s2OptIpMulticastLoop(), if (loopV4) 1 else 0, "IP_MULTICAST_LOOP")
 
     actual fun multicastTtlV4(): Result<UInt> =
-        getsockoptInt(s2OptIpprotoIp(), IP_MULTICAST_TTL, "IP_MULTICAST_TTL").map { it.toUInt() }
+        getsockoptInt(s2OptIpprotoIp(), s2OptIpMulticastTtl(), "IP_MULTICAST_TTL").map { it.toUInt() }
 
     actual fun setMulticastTtlV4(ttl: UInt): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIp(), IP_MULTICAST_TTL, ttl.toInt(), "IP_MULTICAST_TTL")
+        setsockoptInt(s2OptIpprotoIp(), s2OptIpMulticastTtl(), ttl.toInt(), "IP_MULTICAST_TTL")
 
     actual fun joinMulticastV4(
         multiaddr: String,
@@ -764,34 +779,34 @@ internal actual class SysSocket internal constructor(
     }
 
     actual fun onlyV6(): Result<Boolean> =
-        getsockoptInt(s2OptIpprotoIpv6(), IPV6_V6ONLY, "IPV6_V6ONLY").map { it != 0 }
+        getsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6V6only(), "IPV6_V6ONLY").map { it != 0 }
 
     actual fun setOnlyV6(onlyV6: Boolean): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIpv6(), IPV6_V6ONLY, if (onlyV6) 1 else 0, "IPV6_V6ONLY")
+        setsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6V6only(), if (onlyV6) 1 else 0, "IPV6_V6ONLY")
 
     actual fun headerIncludedV6(): Result<Boolean> =
-        getsockoptInt(s2OptIpprotoIpv6(), IPV6_HDRINCL, "IPV6_HDRINCL").map { it != 0 }
+        getsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6Hdrincl(), "IPV6_HDRINCL").map { it != 0 }
 
     actual fun setHeaderIncludedV6(included: Boolean): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIpv6(), IPV6_HDRINCL, if (included) 1 else 0, "IPV6_HDRINCL")
+        setsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6Hdrincl(), if (included) 1 else 0, "IPV6_HDRINCL")
 
     actual fun multicastLoopV6(): Result<Boolean> =
-        getsockoptInt(s2OptIpprotoIpv6(), IPV6_MULTICAST_LOOP, "IPV6_MULTICAST_LOOP").map { it != 0 }
+        getsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6MulticastLoop(), "IPV6_MULTICAST_LOOP").map { it != 0 }
 
     actual fun setMulticastLoopV6(loopV6: Boolean): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIpv6(), IPV6_MULTICAST_LOOP, if (loopV6) 1 else 0, "IPV6_MULTICAST_LOOP")
+        setsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6MulticastLoop(), if (loopV6) 1 else 0, "IPV6_MULTICAST_LOOP")
 
     actual fun multicastHopsV6(): Result<UInt> =
-        getsockoptInt(s2OptIpprotoIpv6(), IPV6_MULTICAST_HOPS, "IPV6_MULTICAST_HOPS").map { it.toUInt() }
+        getsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6MulticastHops(), "IPV6_MULTICAST_HOPS").map { it.toUInt() }
 
     actual fun setMulticastHopsV6(hops: UInt): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIpv6(), IPV6_MULTICAST_HOPS, hops.toInt(), "IPV6_MULTICAST_HOPS")
+        setsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6MulticastHops(), hops.toInt(), "IPV6_MULTICAST_HOPS")
 
     actual fun unicastHopsV6(): Result<UInt> =
-        getsockoptInt(s2OptIpprotoIpv6(), IPV6_UNICAST_HOPS, "IPV6_UNICAST_HOPS").map { it.toUInt() }
+        getsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6UnicastHops(), "IPV6_UNICAST_HOPS").map { it.toUInt() }
 
     actual fun setUnicastHopsV6(hops: UInt): Result<Unit> =
-        setsockoptInt(s2OptIpprotoIpv6(), IPV6_UNICAST_HOPS, hops.toInt(), "IPV6_UNICAST_HOPS")
+        setsockoptInt(s2OptIpprotoIpv6(), s2OptIpv6UnicastHops(), hops.toInt(), "IPV6_UNICAST_HOPS")
 
     actual fun joinMulticastV6(
         multiaddr: String,
@@ -812,14 +827,14 @@ internal actual class SysSocket internal constructor(
     actual fun tcpKeepaliveTime(): Result<Duration> =
         Result.failure(
             UnsupportedOperationException(
-                "WinSock2 configures keepalive via SIO_KEEPALIVE_VALS ($SIO_KEEPALIVE_VALS) without getsockopt query",
+                "WinSock2 configures keepalive via SIO_KEEPALIVE_VALS (${s2OptSioKeepaliveVals()}) without getsockopt query",
             ),
         )
 
     actual fun tcpKeepaliveInterval(): Result<Duration> =
         Result.failure(
             UnsupportedOperationException(
-                "WinSock2 configures keepalive via SIO_KEEPALIVE_VALS ($SIO_KEEPALIVE_VALS) without getsockopt query",
+                "WinSock2 configures keepalive via SIO_KEEPALIVE_VALS (${s2OptSioKeepaliveVals()}) without getsockopt query",
             ),
         )
 
@@ -827,20 +842,10 @@ internal actual class SysSocket internal constructor(
         Result.failure(UnsupportedOperationException("TCP_KEEPCNT query not exposed via getsockopt on Windows"))
 
     actual fun setTcpKeepalive(params: TcpKeepalive): Result<Unit> {
-        val winStruct =
-            WinSockTcpKeepalive(
-                onoff = 1u,
-                keepalivetime = (params.time?.inWholeMilliseconds ?: 7_200_000L).coerceAtLeast(1L).toUInt(),
-                keepaliveinterval = (params.interval?.inWholeMilliseconds ?: 1_000L).coerceAtLeast(1L).toUInt(),
-            )
+        val keepaliveTimeMs = (params.time?.inWholeMilliseconds ?: 7_200_000L).coerceAtLeast(1L)
+        val keepaliveIntervalMs = (params.interval?.inWholeMilliseconds ?: 1_000L).coerceAtLeast(1L)
         val retries = params.retries?.toInt() ?: -1
-        val rc =
-            s2SetTcpKeepaliveParams(
-                raw,
-                winStruct.keepalivetime.toLong(),
-                winStruct.keepaliveinterval.toLong(),
-                retries,
-            )
+        val rc = s2SetTcpKeepaliveParams(raw, keepaliveTimeMs, keepaliveIntervalMs, retries)
         return if (rc == 0) Result.success(Unit) else Result.failure(lastOsError("setTcpKeepalive"))
     }
 
@@ -879,5 +884,14 @@ internal actual class SysSocket internal constructor(
                     "socketpair ($domain, $type, $protocol, $setCommonFlags) is not supported on Windows",
                 ),
             )
+
+        actual fun tempSocketPath(fileName: String): String {
+            val dir = s2GetTempDir()?.toKString()?.trimEnd('/', '\\') ?: "."
+            return "$dir/$fileName"
+        }
+
+        actual fun unlinkPath(path: String) {
+            s2Unlink(path)
+        }
     }
 }

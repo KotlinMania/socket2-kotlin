@@ -641,5 +641,14 @@ internal actual class SysSocket internal constructor(
                 Result.failure(RuntimeException("socketpair failed (errno=$err): ${Socket2Jni.strerror(err)}"))
             }
         }
+
+        actual fun tempSocketPath(fileName: String): String {
+            val dir = System.getProperty("java.io.tmpdir")?.trimEnd('/', '\\') ?: "."
+            return "$dir/$fileName"
+        }
+
+        actual fun unlinkPath(path: String) {
+            Socket2Jni.unlink(path)
+        }
     }
 }

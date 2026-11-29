@@ -230,5 +230,9 @@ internal expect class SysSocket {
             protocol: SocketProtocol?,
             setCommonFlags: Boolean,
         ): Result<Pair<SysSocket, SysSocket>>
+
+        fun tempSocketPath(fileName: String): String
+
+        fun unlinkPath(path: String)
     }
 }

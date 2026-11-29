@@ -250,5 +250,11 @@ internal actual class SysSocket internal constructor(
             setCommonFlags: Boolean,
         ): Result<Pair<SysSocket, SysSocket>> =
             Result.failure(wasmJsUnsupported("pair($domain, $type, $protocol, $setCommonFlags)"))
+
+        actual fun tempSocketPath(fileName: String): String = fileName
+
+        actual fun unlinkPath(path: String) {
+            path.length
+        }
     }
 }

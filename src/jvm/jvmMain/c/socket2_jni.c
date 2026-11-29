@@ -499,6 +499,18 @@ Java_io_github_kotlinmania_socket2_internal_Socket2Jni_strerror(
 }
 
 JNIEXPORT jint JNICALL
+Java_io_github_kotlinmania_socket2_internal_Socket2Jni_unlink(
+    JNIEnv* env, jclass clazz, jstring path) {
+    (void)clazz;
+    if (path == NULL) return 0;
+    const char* cpath = (*env)->GetStringUTFChars(env, path, NULL);
+    if (cpath == NULL) return -1;
+    int rc = s2_impl_unlink(cpath);
+    (*env)->ReleaseStringUTFChars(env, path, cpath);
+    return (jint)rc;
+}
+
+JNIEXPORT jint JNICALL
 Java_io_github_kotlinmania_socket2_internal_Socket2Jni_optConst(
     JNIEnv* env, jclass clazz, jint id) {
     (void)env; (void)clazz;

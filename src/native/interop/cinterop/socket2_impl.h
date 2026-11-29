@@ -329,6 +329,12 @@ static inline int s2_impl_socketpair(int domain, int type, int protocol, int sv[
 
 static inline int s2_impl_bind(int sockfd, Socket2AddrStorage* addr, uint32_t addrlen) {
 #ifdef _WIN32
+    if (addr->storage.ss_family == AF_UNIX) {
+        const char* sun_path = ((const char*)&addr->storage) + 2;
+        if (sun_path[0] != '\0') {
+            (void)_unlink(sun_path);
+        }
+    }
     return bind((SOCKET)sockfd, (struct sockaddr*)&addr->storage, (int)addrlen);
 #else
     if (addr->storage.ss_family == AF_UNIX) {
@@ -992,6 +998,38 @@ static inline int s2_impl_socket_exists(const char* socket_path) {
 #endif
 }
 
+static inline const char* s2_impl_get_temp_dir(void) {
+#ifdef _WIN32
+    static char win_tmp[260];
+    DWORD n = GetTempPathA((DWORD)sizeof(win_tmp), win_tmp);
+    if (n > 0 && n < sizeof(win_tmp)) {
+        return win_tmp;
+    }
+    return ".";
+#elif defined(__ANDROID__)
+    const char* env = getenv("TMPDIR");
+    if (env != NULL && env[0] != '\0' && strlen(env) < 75) {
+        return env;
+    }
+    return "/data/local/tmp";
+#else
+    const char* env = getenv("TMPDIR");
+    if (env != NULL && env[0] != '\0' && strlen(env) < 75) {
+        return env;
+    }
+    return "/tmp";
+#endif
+}
+
+static inline int s2_impl_unlink(const char* socket_path) {
+    if (socket_path == NULL || socket_path[0] == '\0') return 0;
+#ifdef _WIN32
+    return _unlink(socket_path);
+#else
+    return unlink(socket_path);
+#endif
+}
+
 static inline int s2_impl_opt_sol_socket(void) { return SOL_SOCKET; }
 static inline int s2_impl_opt_so_reuseaddr(void) { return SO_REUSEADDR; }
 static inline int s2_impl_opt_so_reuseport(void) {
@@ -1102,6 +1140,34 @@ static inline int s2_impl_opt_shut_rdwr(void) {
     return SD_BOTH;
 #else
     return SHUT_RDWR;
+#endif
+}
+static inline uint32_t s2_impl_opt_wsa_flag_overlapped(void) {
+#ifdef _WIN32
+    return (uint32_t)WSA_FLAG_OVERLAPPED;
+#else
+    return 0u;
+#endif
+}
+static inline uint32_t s2_impl_opt_wsa_flag_no_handle_inherit(void) {
+#ifdef _WIN32
+    return (uint32_t)WSA_FLAG_NO_HANDLE_INHERIT;
+#else
+    return 0u;
+#endif
+}
+static inline uint32_t s2_impl_opt_wsa_flag_registered_io(void) {
+#ifdef _WIN32
+    return (uint32_t)WSA_FLAG_REGISTERED_IO;
+#else
+    return 0u;
+#endif
+}
+static inline uint32_t s2_impl_opt_sio_keepalive_vals(void) {
+#ifdef _WIN32
+    return (uint32_t)SIO_KEEPALIVE_VALS;
+#else
+    return 0u;
 #endif
 }
 

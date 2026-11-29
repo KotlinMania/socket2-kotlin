@@ -1,6 +1,7 @@
 // port-lint: tests socket.rs
 package io.github.kotlinmania.socket2
 
+import io.github.kotlinmania.socket2.sys.SysSocket
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -361,44 +362,52 @@ class SocketTest {
     @Test
     fun unix() {
         if (!unixSocketsSupported()) return
-        val path = "build/test-s2-u-${Random.nextInt(100000)}"
+        val path = SysSocket.tempSocketPath("s2-u-${Random.nextInt(1_000_000)}")
         val addr = SockAddr.unix(path).getOrNull() ?: return
         val listener = Socket.new(Domain.UNIX, SocketType.STREAM, null).getOrNull() ?: return
-        listener.bind(addr).getOrThrow()
-        listener.listen(10).getOrThrow()
+        try {
+            listener.bind(addr).getOrThrow()
+            listener.listen(10).getOrThrow()
 
-        val client = Socket.new(Domain.UNIX, SocketType.STREAM, null).getOrThrow()
-        client.connect(addr).getOrThrow()
-        val (server, _) = listener.accept().getOrThrow()
+            val client = Socket.new(Domain.UNIX, SocketType.STREAM, null).getOrThrow()
+            client.connect(addr).getOrThrow()
+            val (server, _) = listener.accept().getOrThrow()
 
-        val sent = client.send(DATA, 0).getOrThrow()
-        assertEquals(DATA.size, sent)
-        val buf = ByteArray(DATA.size + 1)
-        val n = server.recv(buf, 0).getOrThrow()
-        assertEquals(DATA.size, n)
-        assertEquals(DATA.decodeToString(), buf.copyOf(n).decodeToString())
+            val sent = client.send(DATA, 0).getOrThrow()
+            assertEquals(DATA.size, sent)
+            val buf = ByteArray(DATA.size + 1)
+            val n = server.recv(buf, 0).getOrThrow()
+            assertEquals(DATA.size, n)
+            assertEquals(DATA.decodeToString(), buf.copyOf(n).decodeToString())
 
-        client.close().getOrThrow()
-        server.close().getOrThrow()
-        listener.close().getOrThrow()
+            client.close().getOrThrow()
+            server.close().getOrThrow()
+        } finally {
+            listener.close()
+            SysSocket.unlinkPath(path)
+        }
     }
 
     @Test
     fun unixAccept() {
         if (!unixSocketsSupported()) return
-        val path = "build/test-s2-ua-${Random.nextInt(100000)}"
+        val path = SysSocket.tempSocketPath("s2-ua-${Random.nextInt(1_000_000)}")
         val addr = SockAddr.unix(path).getOrNull() ?: return
         val listener = Socket.new(Domain.UNIX, SocketType.STREAM, null).getOrNull() ?: return
-        listener.bind(addr).getOrThrow()
-        listener.listen(1).getOrThrow()
+        try {
+            listener.bind(addr).getOrThrow()
+            listener.listen(1).getOrThrow()
 
-        val client = Socket.new(Domain.UNIX, SocketType.STREAM, null).getOrThrow()
-        client.connect(addr).getOrThrow()
-        val (server, _) = listener.accept().getOrThrow()
+            val client = Socket.new(Domain.UNIX, SocketType.STREAM, null).getOrThrow()
+            client.connect(addr).getOrThrow()
+            val (server, _) = listener.accept().getOrThrow()
 
-        client.close().getOrThrow()
-        server.close().getOrThrow()
-        listener.close().getOrThrow()
+            client.close().getOrThrow()
+            server.close().getOrThrow()
+        } finally {
+            listener.close()
+            SysSocket.unlinkPath(path)
+        }
     }
 
     @Test
