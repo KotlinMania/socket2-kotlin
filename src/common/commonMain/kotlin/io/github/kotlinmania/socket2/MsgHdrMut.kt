@@ -129,7 +129,10 @@ public class MsgHdrMut private constructor(
         return current.msgControllen.toInt()
     }
 
-    internal fun wantsAddress(): Boolean = addrHolder != null
+    internal fun wantsAddress(): Boolean {
+        val currentAddr = addrHolder
+        return currentAddr != null
+    }
 
     internal fun peekBuffers(): List<MaybeUninitSlice> = buffers
 
@@ -141,7 +144,8 @@ public class MsgHdrMut private constructor(
         controlBytesLen: Int,
     ) {
         val current = inner ?: return
-        if (sender != null && addrHolder != null) {
+        val currentAddr = addrHolder
+        if (sender != null && currentAddr != null) {
             addrHolder = sender
         }
         inner =
