@@ -84,10 +84,16 @@ public class MaybeUninitSlice(
         /**
          * Creates a new [MaybeUninitSlice] from initialized or uninitialized [MaybeUninit] byte cells.
          */
-        public fun fromMaybeUninit(cells: List<MaybeUninit<UByte>>): MaybeUninitSlice {
+        public fun fromMaybeUninit(cells: List<MaybeUninit<*>>): MaybeUninitSlice {
             val out = ByteArray(cells.size)
             for (i in cells.indices) {
-                out[i] = cells[i].assumeInitRead(PrimitiveLayouts.U8).toByte()
+                out[i] =
+                    when (val v = cells[i].assumeInit()) {
+                        is UByte -> v.toByte()
+                        is Byte -> v
+                        is Number -> v.toByte()
+                        else -> 0
+                    }
             }
             return MaybeUninitSlice(out)
         }

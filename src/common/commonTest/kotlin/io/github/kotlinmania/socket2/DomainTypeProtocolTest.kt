@@ -64,6 +64,9 @@ class DomainTypeProtocolTest {
         kotlin.test.assertEquals(bytes, slice.derefMut())
         kotlin.test.assertEquals(bytes, slice.asSlice())
         kotlin.test.assertEquals("MaybeUninitSlice(size=4)", slice.fmt())
+        val cells = slice.asMaybeUninitBytes()
+        val roundTripped = MaybeUninitSlice.fromMaybeUninit(cells)
+        kotlin.test.assertTrue(bytes.contentEquals(roundTripped.asSlice()))
     }
 
     @Test
