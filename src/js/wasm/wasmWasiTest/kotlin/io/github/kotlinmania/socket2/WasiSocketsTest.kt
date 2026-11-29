@@ -66,7 +66,7 @@ class WasiSocketsTest {
 
     @Test
     fun sysSocketNewReportsWasiPreview2Requirement() {
-        val result = SysSocket.new(Domain.IPV4, SocketType.STREAM, SocketProtocol.TCP)
+        val result = SysSocket.new(Domain.IPV4, SocketType.STREAM, SocketProtocol.TCP, true)
         assertTrue(result.isFailure)
         val message = result.exceptionOrNull()?.message ?: ""
         assertTrue(message.contains("requires WASI Preview 2"))
