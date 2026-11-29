@@ -5,6 +5,7 @@ import io.github.kotlinmania.libc.unix.bsd.apple.AF_INET
 import io.github.kotlinmania.libc.unix.bsd.apple.AF_INET6
 import io.github.kotlinmania.libc.unix.bsd.apple.AF_UNIX
 import io.github.kotlinmania.libc.unix.linuxlike.SockaddrStorage
+import io.github.kotlinmania.rustlang.core.mem.PrimitiveLayouts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -60,6 +61,16 @@ class SockAddrTest {
     }
 
     @Test
+    fun testIpv6CompressedRoundTrip() {
+        val loopback = SocketAddr.V6("::1", 443, flow = 3u, scope = 1u)
+        val sock = SockAddr.from(loopback)
+        assertEquals(loopback, sock.asSocketIpv6())
+
+        val unspecified = SocketAddr.V6("::", 0)
+        assertEquals(unspecified, SockAddr.from(unspecified).asSocketIpv6())
+    }
+
+    @Test
     fun testUnixAddressProperties() {
         val storage =
             SockAddrStorage(
@@ -80,6 +91,9 @@ class SockAddrTest {
         val zeroed = SockAddrStorage.zeroed()
         assertEquals(0u.toUShort(), zeroed.storage.ssFamily)
         assertEquals(128u, zeroed.sizeOf())
+        assertEquals(0u.toUShort(), zeroed.viewAsLayout(PrimitiveLayouts.U16))
+        assertTrue(zeroed.asStoragePtr().rawAddress != 0L)
+        assertTrue(zeroed.asStorageMutPtr().rawAddress != 0L)
     }
 
     @Test
@@ -197,7 +211,11 @@ class SockAddrTest {
         testHash(SockAddr.from(std2), SockAddr.from(std2), SockAddr.from(std1))
     }
 
-    private fun testEq(a0: SockAddr, a1: SockAddr, b: SockAddr) {
+    fun testEq(
+        a0: SockAddr,
+        a1: SockAddr,
+        b: SockAddr,
+    ) {
         assertEquals(a0, a0)
         assertEquals(a0, a1)
         assertEquals(a1, a0)
@@ -205,13 +223,17 @@ class SockAddrTest {
         assertNotEquals(b, a0)
     }
 
-    private fun testHash(a0: SockAddr, a1: SockAddr, b: SockAddr) {
+    fun testHash(
+        a0: SockAddr,
+        a1: SockAddr,
+        b: SockAddr,
+    ) {
         assertEquals(calculateHash(a0), calculateHash(a0))
         assertEquals(calculateHash(a0), calculateHash(a1))
         assertNotEquals(calculateHash(a0), calculateHash(b))
     }
 
-    private fun calculateHash(x: SockAddr): Int = x.hashCode()
+    fun calculateHash(x: SockAddr): Int = x.hashCode()
 
     @Test
     fun testViewAsAndAsPtr() {
@@ -222,6 +244,7 @@ class SockAddrTest {
         val addr = SockAddr.from(SocketAddr.V4("127.0.0.1", 8080))
         val ptr = addr.asPtr()
         assertEquals(addr.asStorage(), ptr)
+        assertTrue(addr.asRawPtr().rawAddress != 0L)
         assertTrue(addr.eq(addr))
         assertEquals(addr.hashCode(), addr.hash())
     }
@@ -237,5 +260,8 @@ class SockAddrTest {
 
         assertEquals("initialized", ret)
         assertEquals(16u, addr.len())
+
+        val viaSam = SockAddr.initStorage { 28u }
+        assertEquals(28u, viaSam.len())
     }
 }

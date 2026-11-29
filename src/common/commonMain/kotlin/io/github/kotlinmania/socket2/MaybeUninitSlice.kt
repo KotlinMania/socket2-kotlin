@@ -1,12 +1,17 @@
 package io.github.kotlinmania.socket2
 
+import io.github.kotlinmania.rustlang.core.mem.PrimitiveLayouts
+import io.github.kotlinmania.rustlang.core.mem.asMutPtr
+import io.github.kotlinmania.rustlang.core.mem.asPtr
+import io.github.kotlinmania.rustlang.core.mem.maybeuninit.MaybeUninit
+import io.github.kotlinmania.rustlang.core.ptr.ConstPtr
+import io.github.kotlinmania.rustlang.core.ptr.MutPtr
+
 /**
- * A version of a byte slice that allows the buffer to be uninitialized.
+ * A byte slice wrapper that models uninitialized receive capacity.
  *
- * This is used for receiving data into buffers that haven't been initialized yet,
- * which is safe because the OS will write the data before we read it.
- *
- * In Kotlin, [ByteArray] is used as the underlying representation.
+ * Used for scatter-gather receive operations ([Socket.recvmsg], [Socket.recvVectored],
+ * and [Socket.recvFromVectored]) backed by [ByteArray] storage and [MaybeUninit] cells.
  */
 public class MaybeUninitSlice(
     /**
@@ -15,31 +20,51 @@ public class MaybeUninitSlice(
     public val buffer: ByteArray,
 ) {
     /**
-     * Creates a new `MaybeUninitSlice` wrapping a byte array.
-     *
-     * @param size The size of the buffer to allocate
+     * Creates a new [MaybeUninitSlice] allocating a buffer of [size] bytes.
      */
     public constructor(size: Int) : this(ByteArray(size))
 
     /**
-     * Gets the size of the buffer.
+     * Gets the size of the buffer in bytes.
      */
     public val size: Int
         get() = buffer.size
 
     /**
-     * Gets a view of this buffer as a ByteArray.
-     * Use this after receiving data to access the initialized bytes.
+     * Returns a read-only [ConstPtr] into this slice's backing bytes.
+     */
+    public fun asPtr(): ConstPtr = buffer.asPtr()
+
+    /**
+     * Returns a mutable [MutPtr] into this slice's backing bytes.
+     */
+    public fun asMutPtr(): MutPtr = buffer.asMutPtr()
+
+    /**
+     * Views each byte in this slice as a [MaybeUninit] cell.
+     */
+    public fun asMaybeUninitBytes(): List<MaybeUninit<UByte>> =
+        List(buffer.size) { index ->
+            MaybeUninit.new(buffer[index].toUByte(), PrimitiveLayouts.U8)
+        }
+
+    /**
+     * Gets a view of this buffer as a [ByteArray].
      */
     public fun asSlice(): ByteArray = buffer
 
     /**
-     * Dereferences this buffer into a byte array.
+     * Gets a mutable view of this buffer as a [ByteArray].
+     */
+    public fun asMutSlice(): ByteArray = buffer
+
+    /**
+     * Dereferences this buffer into a [ByteArray].
      */
     public fun deref(): ByteArray = buffer
 
     /**
-     * Mutably dereferences this buffer into a byte array.
+     * Mutably dereferences this buffer into a [ByteArray].
      */
     public fun derefMut(): ByteArray = buffer
 
@@ -52,13 +77,24 @@ public class MaybeUninitSlice(
 
     public companion object {
         /**
-         * Creates a new [MaybeUninitSlice] wrapping a byte array buffer.
+         * Creates a new [MaybeUninitSlice] wrapping [buf].
          */
         public fun new(buf: ByteArray): MaybeUninitSlice = MaybeUninitSlice(buf)
+
+        /**
+         * Creates a new [MaybeUninitSlice] from initialized or uninitialized [MaybeUninit] byte cells.
+         */
+        public fun fromMaybeUninit(cells: List<MaybeUninit<UByte>>): MaybeUninitSlice {
+            val out = ByteArray(cells.size)
+            for (i in cells.indices) {
+                out[i] = cells[i].assumeInitRead(PrimitiveLayouts.U8).toByte()
+            }
+            return MaybeUninitSlice(out)
+        }
     }
 
     /**
-     * Target type for dereference operations.
+     * Target marker type for dereference operations.
      */
     public interface Target
 }

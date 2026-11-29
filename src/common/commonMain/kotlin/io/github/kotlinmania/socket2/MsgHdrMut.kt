@@ -3,22 +3,26 @@ package io.github.kotlinmania.socket2
 import io.github.kotlinmania.libc.COpaquePointer
 import io.github.kotlinmania.libc.new.musl.sys.Msghdr
 import io.github.kotlinmania.libc.unix.Iovec
+import io.github.kotlinmania.rustlang.core.mem.asMutPtr
+import io.github.kotlinmania.rustlang.core.ptr.MutPtr
 
 /**
- * Configuration of a `recvmsg(2)` system call.
+ * Configuration of a mutable message-header receive system call.
  *
- * This wraps [Msghdr] on Unix and `WSAMSG` on Windows. Also see [MsgHdr] for
- * the variant used by `sendmsg(2)`.
- *
- * Not available on Redox.
+ * Wraps [Msghdr] on Unix and scatter-gather receive descriptors on Windows.
+ * Also see [MsgHdr] for the immutable variant used by [Socket.sendmsg].
  */
 public class MsgHdrMut private constructor(
     private var inner: Msghdr?,
+    private var addrHolder: SockAddr? = null,
     private var buffers: List<MaybeUninitSlice> = emptyList(),
+    private var controlBuffer: ByteArray? = null,
+    private var namePtr: MutPtr = MutPtr(0L),
+    private var controlPtr: MutPtr = MutPtr(0L),
 ) {
     public companion object {
         /**
-         * Create a new `MsgHdrMut` with all empty/zero fields.
+         * Create a new [MsgHdrMut] with all empty/zero fields.
          */
         public fun new(): MsgHdrMut =
             MsgHdrMut(
@@ -35,33 +39,50 @@ public class MsgHdrMut private constructor(
     }
 
     /**
-     * Set the mutable address (name) of the message.
-     *
-     * Sets the buffer to receive the source address of the message.
+     * Returns the mutable [MutPtr] pointing to the configured source address buffer, or null pointer.
+     */
+    public fun addrMutPtr(): MutPtr = namePtr
+
+    /**
+     * Returns the mutable [MutPtr] pointing to the configured ancillary control buffer, or null pointer.
+     */
+    public fun controlMutPtr(): MutPtr = controlPtr
+
+    /**
+     * Returns the source [SockAddr] populated by [Socket.recvmsg] when [withAddr] was configured.
+     */
+    public fun receivedAddr(): SockAddr? = addrHolder
+
+    /**
+     * Set the mutable address buffer to receive the sender address of the message.
      */
     public fun withAddr(addr: SockAddr): MsgHdrMut {
-        val current = inner ?: throw IllegalStateException("MsgHdrMut already consumed")
-        val namePtr = addr.asBytes().contentHashCode().toLong()
+        val current = inner
+        checkNotNull(current) { "MsgHdrMut already consumed" }
+        val storageBytes = addr.asStorageBytes()
+        val ptr = storageBytes.asMutPtr()
+        addrHolder = addr
+        namePtr = ptr
         inner =
             current.copy(
-                msgName = COpaquePointer(namePtr),
+                msgName = COpaquePointer(ptr.rawAddress),
                 msgNamelen = addr.len(),
             )
         return this
     }
 
     /**
-     * Set the mutable buffer(s) of the message.
-     *
-     * Sets the buffers to receive incoming data. Multiple buffers enable scatter-gather I/O.
+     * Set the mutable scatter-gather buffer(s) of the message.
      */
     public fun withBuffers(bufs: List<MaybeUninitSlice>): MsgHdrMut {
-        val current = inner ?: throw IllegalStateException("MsgHdrMut already consumed")
+        val current = inner
+        checkNotNull(current) { "MsgHdrMut already consumed" }
         val firstIov =
-            bufs.firstOrNull()?.let { buf ->
+            bufs.firstOrNull()?.let { slice ->
+                val ptr = slice.asMutPtr()
                 Iovec(
-                    iovBase = COpaquePointer(buf.buffer.contentHashCode().toLong()),
-                    iovLen = buf.size.toULong(),
+                    iovBase = COpaquePointer(ptr.rawAddress),
+                    iovLen = slice.size.toULong(),
                 )
             }
         buffers = bufs
@@ -74,43 +95,69 @@ public class MsgHdrMut private constructor(
     }
 
     /**
-     * Set the mutable control buffer of the message.
-     *
-     * Sets the buffer to receive ancillary data (control information).
+     * Set the mutable ancillary control buffer of the message.
      */
     public fun withControl(buf: ByteArray): MsgHdrMut {
-        val current = inner ?: throw IllegalStateException("MsgHdrMut already consumed")
+        val current = inner
+        checkNotNull(current) { "MsgHdrMut already consumed" }
+        val ptr = buf.asMutPtr()
+        controlBuffer = buf
+        controlPtr = ptr
         inner =
             current.copy(
-                msgControl = COpaquePointer(buf.contentHashCode().toLong()),
+                msgControl = COpaquePointer(ptr.rawAddress),
                 msgControllen = buf.size.toUInt(),
             )
         return this
     }
 
     /**
-     * Returns the flags of the message.
+     * Returns the [RecvFlags] recorded on this message header.
      */
     public fun flags(): RecvFlags {
-        val current = inner ?: throw IllegalStateException("MsgHdrMut already consumed")
+        val current = inner
+        checkNotNull(current) { "MsgHdrMut already consumed" }
         return RecvFlags(current.msgFlags)
     }
 
     /**
-     * Gets the length of the control buffer.
-     *
-     * Returns how much of the control buffer was filled with received ancillary data.
+     * Gets the number of bytes written to the ancillary control buffer.
      */
     public fun controlLen(): Int {
-        val current = inner ?: throw IllegalStateException("MsgHdrMut already consumed")
+        val current = inner
+        checkNotNull(current) { "MsgHdrMut already consumed" }
         return current.msgControllen.toInt()
+    }
+
+    internal fun wantsAddress(): Boolean = addrHolder != null
+
+    internal fun peekBuffers(): List<MaybeUninitSlice> = buffers
+
+    internal fun peekControl(): ByteArray? = controlBuffer
+
+    internal fun recordReceiveOutcome(
+        sender: SockAddr?,
+        msgFlags: Int,
+        controlBytesLen: Int,
+    ) {
+        val current = inner ?: return
+        if (sender != null && addrHolder != null) {
+            addrHolder = sender
+        }
+        inner =
+            current.copy(
+                msgNamelen = sender?.len() ?: current.msgNamelen,
+                msgControllen = controlBytesLen.coerceAtLeast(0).toUInt(),
+                msgFlags = msgFlags,
+            )
     }
 
     /**
      * Consumes the [MsgHdrMut] and returns the configured buffers.
      */
     internal fun consumeBuffers(): List<MaybeUninitSlice> {
-        checkNotNull(inner) { "MsgHdrMut already consumed" }
+        val current = inner
+        checkNotNull(current) { "MsgHdrMut already consumed" }
         inner = null
         return buffers
     }

@@ -6,7 +6,7 @@
     "lang": "rust"
   },
   "target": {
-    "path": "src/common/commonMain/kotlin/io/github/kotlinmania/socket2",
+    "path": "src",
     "lang": "kotlin"
   },
   "checks": {
@@ -16,16 +16,7 @@
     "lint": true
   },
   "reexport_modules": [
-    "lib",
-    "lib.rs",
-    "socket2/src/lib.rs",
-    "sys/windows",
-    "sys.windows",
-    "sys/windows.rs",
-    "socket2/src/sys/windows.rs",
-    "sys/unix",
-    "sys.unix",
-    "sys/unix.rs",
-    "socket2/src/sys/unix.rs"
+    "mod.rs",
+    "lib.rs"
   ]
 }

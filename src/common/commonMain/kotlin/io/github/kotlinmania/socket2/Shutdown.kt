@@ -1,4 +1,3 @@
-// port-lint: source sys/unix.rs
 package io.github.kotlinmania.socket2
 
 import io.github.kotlinmania.libc.unix.bsd.apple.SHUT_RD

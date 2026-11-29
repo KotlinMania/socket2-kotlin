@@ -1,6 +1,4 @@
 package = io.github.kotlinmania.socket2.cinterop
 headers = socket2_wrapper.h
 headerFilter = socket2_wrapper.h
-
-linkerOpts.osx = -lc++
 linkerOpts.mingw = -lws2_32
