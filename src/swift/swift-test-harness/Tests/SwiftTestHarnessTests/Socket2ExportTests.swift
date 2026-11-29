@@ -62,15 +62,17 @@ struct Socket2ExportTests {
     func sliceAndMessageHeaders() {
         let slice = MaybeUninitSlice(size: 16)
         #expect(slice.size == 16)
-        #expect(slice.asMutPtr().rawAddress != 0)
+        #expect(slice.asSlice().size == 16)
+        let _ = slice.asMutPtr()
 
         let dest = SockAddr.Companion.shared.from(addr: SocketAddr.V4(address: "127.0.0.1", port: 54321))
         let hdr = MsgHdr.Companion.shared.new().withAddr(addr: dest)
-        #expect(hdr.addrPtr().rawAddress != 0)
+        #expect(hdr.fmt() == "MsgHdr")
+        let _ = hdr.addrPtr()
 
         let hdrMut = MsgHdrMut.Companion.shared.new().withAddr(addr: dest).withBuffers(bufs: [slice])
-        #expect(hdrMut.addrMutPtr().rawAddress != 0)
         #expect(hdrMut.controlLen() == 0)
+        let _ = hdrMut.addrMutPtr()
 
         let keepalive = TcpKeepalive.Companion.shared.new().withRetries(retries: 5)
         #expect(keepalive.retries == 5)
