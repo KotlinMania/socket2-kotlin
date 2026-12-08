@@ -12,7 +12,7 @@ kotlinxBenchmark = "0.5.0"
 
 androidxTestRunner = "1.7.0"
 
-rustLang = "0.3.0"
+rustLang = "0.3.5"
 libc = "0.1.11"
 windowsSys = "0.1.2"
 
@@ -42,11 +42,7 @@ windows-sys-kotlin = { module = "io.github.kotlinmania:windows-sys-kotlin", vers
 
 [bundles]
 socket2-commonMain = [
-  "kotlinx-coroutines-core",
-  "kotlinx-datetime",
-  "collections-immutable",
-  "libc-kotlin",
-]
-rust-lang-commonMain = [
   "rust-lang-kotlin",
+  "libc-kotlin",
+  "windows-sys-kotlin",
 ]
